@@ -24,8 +24,8 @@ use tempfile::NamedTempFile;
 
 use crate::{Error, Result, SortFormat};
 
-const CSI_MIN_SHIFT: u8 = 14;
-const CSI_DEPTH: u8 = 7;
+const CSI_MIN_SHIFT: u8 = 16;
+const CSI_DEPTH: u8 = 5;
 const CSI_MAX_POSITION: u64 = (1u64 << (CSI_MIN_SHIFT + 3 * CSI_DEPTH)) - 1;
 
 /// Compresses an already sorted GFF, GTF, or BED file to BGZF and writes a CSI beside it.
@@ -254,7 +254,7 @@ fn parent_directory(path: &Path) -> &Path {
 /// Each original line is copied unchanged, and its BGZF virtual offsets are recorded as it is
 /// written. The input must be coordinate sorted. GFF directives, comments, BED headers, and any
 /// sequence payload after `##FASTA` are retained; only feature records are indexed. The returned
-/// CSI uses a 14-bit minimum shift and depth 7, supporting positions through 34,359,738,367. The
+/// CSI uses a 16-bit minimum shift and depth 5, supporting positions through 2,147,483,647. The
 /// caller must finish `writer` before serializing or using the returned index so all compressed
 /// blocks and the BGZF terminator have been written.
 ///
@@ -668,7 +668,7 @@ mod tests {
 
     #[test]
     fn test_write_bgzf_with_csi_rejects_coordinates_beyond_index_capacity() {
-        let input = b"chr1\tsource\tgene\t34359738368\t34359738368\t.\t+\t.\tName=too-large\n";
+        let input = b"chr1\tsource\tgene\t2147483648\t2147483648\t.\t+\t.\tName=too-large\n";
         let mut writer = bgzf::io::Writer::new(Vec::new());
 
         let error = write_bgzf_with_csi(
